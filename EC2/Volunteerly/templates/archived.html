@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="tasks-container">
+    <h1>Archived Tasks</h1>
+    <div class="tasks-grid">
+        {% for task in tasks %}
+        <div class="task-card archived">
+            <h2>{{ task.title }}</h2>
+            <p>{{ task.description }}</p>
+            <div class="task-meta">
+                <span>Created by: {{ task.creator.name }}</span>
+                <span>Completed on: {{ task.created_at.strftime('%Y-%m-%d') }}</span>
+            </div>
+            <div class="task-actions">
+                {% if current_user == task.creator %}
+                <form method="POST" action="{{ url_for('unarchive_task', task_id=task.id) }}" class="unarchive-form">
+                    <button type="submit" class="btn">Unarchive Task</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %} 

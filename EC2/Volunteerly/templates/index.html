@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="tasks-container">
+    <div class="tasks-header">
+        <h1>Available Tasks</h1>
+        <div class="tasks-controls">
+            <form method="GET" action="{{ url_for('index') }}" class="search-form">
+                <div class="search-container">
+                    <input type="text" name="search" placeholder="Search tasks..." value="{{ request.args.get('search', '') }}">
+                    <button type="submit" class="search-btn">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+            <form method="GET" action="{{ url_for('index') }}" class="sort-form">
+                <select name="sort" onchange="this.form.submit()" class="sort-select">
+                    <option value="newest" {% if request.args.get('sort') == 'newest' %}selected{% endif %}>Newest First</option>
+                    <option value="oldest" {% if request.args.get('sort') == 'oldest' %}selected{% endif %}>Oldest First</option>
+                </select>
+                {% if request.args.get('search') %}
+                    <input type="hidden" name="search" value="{{ request.args.get('search') }}">
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <div class="tasks-grid">
+        {% for task in tasks %}
+        <div class="task-card">
+            <h2>{{ task.title }}</h2>
+            <p>{{ task.description }}</p>
+            <div class="task-meta">
+                <span>Created by: {{ task.creator.name }}</span>
+                <span>Progress: {{ task.progress }}%</span>
+            </div>
+            <div class="task-actions">
+                <a href="{{ url_for('view_task', task_id=task.id) }}" class="btn">View Details</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %} 

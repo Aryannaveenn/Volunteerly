@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="task-details">
+        <h1>{{ task.title }}</h1>
+        <div class="task-meta">
+            <p><strong>Created by:</strong> {{ task.creator.name }}</p>
+            <p><strong>Location:</strong> {{ task.location }}</p>
+            <p><strong>Due Date:</strong> {{ task.due_date.strftime('%Y-%m-%d %H:%M') if task.due_date else 'Not set' }}</p>
+            <p><strong>Status:</strong> {{ task.status }}</p>
+        </div>
+        
+        <div class="task-description">
+            <h2>Description</h2>
+            <p>{{ task.description }}</p>
+        </div>
+
+        <div class="task-info">
+            <p>Created on: {{ task.created_at.strftime('%Y-%m-%d') }}</p>
+        </div>
+
+        {% if current_user.is_authenticated %}
+            {% if current_user not in task.volunteers and current_user != task.creator %}
+                <form method="POST" action="{{ url_for('volunteer', task_id=task.id) }}">
+                    <button type="submit" class="btn">Volunteer for this task</button>
+                </form>
+            {% endif %}
+
+            {% if current_user in task.volunteers or current_user == task.creator %}
+                <div class="progress-section">
+                    <h3>Progress</h3>
+                    <form method="POST" action="{{ url_for('update_progress', task_id=task.id) }}" class="progress-form auto-submit">
+                        <div class="progress-container">
+                            <div class="progress-bar" style="width: {{ task.progress }}%"></div>
+                            <input type="range" class="progress-slider" name="progress" min="0" max="100" value="{{ task.progress }}">
+                        </div>
+                        <p class="progress-text">{{ task.progress }}% Complete</p>
+                        <button type="submit" class="btn">Update Progress</button>
+                    </form>
+                </div>
+            {% endif %}
+        {% endif %}
+
+        <div class="volunteers-section">
+            <h2>Volunteers</h2>
+            <ul class="volunteers-list">
+                {% for volunteer in task.volunteers %}
+                <li class="volunteer-item">
+                    <div class="volunteer-info">
+                        <span class="volunteer-name">{{ volunteer.name }}</span>
+                        {% if current_user == task.creator %}
+                            <div class="rating-container">
+                                {% set volunteer_rating = task.ratings|selectattr('volunteer_id', 'equalto', volunteer.id)|first %}
+                                <form method="POST" action="{{ url_for('rate_volunteer', task_id=task.id, volunteer_id=volunteer.id) }}" class="rating-form">
+                                    <div class="star-rating">
+                                        {% for i in range(1, 6) %}
+                                            <input type="radio" id="star{{ i }}_{{ volunteer.id }}" name="rating" value="{{ i }}"
+                                                {% if volunteer_rating and volunteer_rating.rating == i %}checked{% endif %}>
+                                            <label for="star{{ i }}_{{ volunteer.id }}" title="{{ i }} stars">
+                                                <i class="fas fa-star"></i>
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                    <button type="submit" class="rate-btn">Rate</button>
+                                </form>
+                            </div>
+                        {% else %}
+                            {% set volunteer_rating = task.ratings|selectattr('volunteer_id', 'equalto', volunteer.id)|first %}
+                            {% if volunteer_rating %}
+                                <div class="rating-display">
+                                    {% for i in range(1, 6) %}
+                                        <i class="fas fa-star {% if i <= volunteer_rating.rating %}rated{% endif %}"></i>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ratingForms = document.querySelectorAll('.rating-form');
+    
+    ratingForms.forEach(form => {
+        const stars = form.querySelectorAll('input[type="radio"]');
+        const submitBtn = form.querySelector('.rate-btn');
+        
+        // Disable submit button initially
+        submitBtn.disabled = true;
+        
+        stars.forEach(star => {
+            star.addEventListener('change', function() {
+                // Enable submit button when a star is selected
+                submitBtn.disabled = false;
+            });
+        });
+        
+        form.addEventListener('submit', function(e) {
+            const selectedRating = form.querySelector('input[type="radio"]:checked');
+            if (!selectedRating) {
+                e.preventDefault();
+                alert('Please select a rating before submitting');
+            }
+        });
+    });
+});
+</script>
+{% endblock %} 
